@@ -1,0 +1,33 @@
+# Create chart-managed secrets on first install.
+createSecret: true
+createValkeySecret: true
+createPostgresqlSecret: true
+
+host: "<set_host_after_ip_provided>"
+alternativeHosts:
+  - defectdojo-django.defectdojo.svc.cluster.local
+siteUrl: "http://<set_host_after_ip_provided>"
+
+admin:
+  user: admin
+  password: <password>
+
+django:
+  service:
+    type: LoadBalancer
+  ingress:
+    enabled: false
+    activateTLS: false
+
+initializer:
+  run: true
+
+postgresql:
+  enabled: true
+  auth:
+    username: defectdojo
+    password: <password>
+    database: defectdojo
+
+valkey:
+  enabled: true

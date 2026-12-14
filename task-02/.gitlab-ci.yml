@@ -1,0 +1,171 @@
+stages:
+  - build
+  - security
+  - deploy
+  - report
+
+variables:
+  DOCKER_IMAGE: ${CI_REGISTRY_IMAGE}:${CI_COMMIT_SHORT_SHA}
+  DOCKER_IMAGE_LATEST: ${CI_REGISTRY_IMAGE}:latest
+  REPORT_DIR: "reports"
+
+# Stage 1: Build
+build:
+  stage: build
+  image: docker:24.0
+  services:
+  - docker:24.0-dind
+  before_script:
+  # Аутентификация в Yandex Container Registry через json_key [citation:1][citation:10]
+  - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    # Скачиваем официальный образ, теггируем и пушим
+    - docker pull bkimminich/juice-shop:latest
+    - docker tag bkimminich/juice-shop:latest ${DOCKER_IMAGE}
+    - docker tag bkimminich/juice-shop:latest ${DOCKER_IMAGE_LATEST}
+    - docker push ${DOCKER_IMAGE}
+    - docker push ${DOCKER_IMAGE_LATEST}
+  after_script:
+    - docker logout "$CI_REGISTRY"
+    
+# Stage 2: Security Testing
+sast-semgrep:
+  stage: security
+  image: returntocorp/semgrep:latest
+  script:
+    - mkdir -p "$REPORT_DIR"
+    - semgrep scan --config auto --json --output ${REPORT_DIR}/semgrep.json . || true
+  artifacts:
+    paths:
+      - ${REPORT_DIR}/semgrep.json
+  allow_failure: true
+
+sca-trivy:
+  stage: security
+  image: aquasec/trivy:latest
+  script:
+    - mkdir -p "$REPORT_DIR"
+    - trivy fs --scanners vuln --format json --output ${REPORT_DIR}/trivy-sca.json . || true
+  artifacts:
+    paths:
+      - ${REPORT_DIR}/trivy-sca.json
+  allow_failure: true
+
+container-scanning:
+  stage: security
+  image: aquasec/trivy:latest
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | trivy registry login --username "$CI_REGISTRY_USER" --password-stdin "${CI_REGISTRY%%/*}"
+  script:
+    - mkdir -p "$REPORT_DIR"
+    - trivy image --scanners vuln --format json --output "${REPORT_DIR}/trivy-container.json" "${DOCKER_IMAGE}"
+  artifacts:
+    paths:
+      - ${REPORT_DIR}/trivy-container.json
+  allow_failure: true
+
+secret-detection:
+  stage: security
+  image: zricethezav/gitleaks:latest
+  script:
+    - mkdir -p "$REPORT_DIR"
+    - gitleaks detect --source . --report-format json --report-path ${REPORT_DIR}/gitleaks.json || true
+  artifacts:
+    paths:
+    - ${REPORT_DIR}/gitleaks.json
+  allow_failure: true
+
+# Stage 3: Deploy
+deploy:
+  stage: deploy
+  image: bitnami/kubectl:latest
+  variables:
+    KUBERNETES_SERVICE_ACCOUNT_OVERWRITE: gitlab-deployer
+  script:
+    - |
+      cat <<EOF | kubectl apply -f -
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: juice-shop
+        namespace: default
+        labels:
+          app: juice-shop
+      spec:
+        replicas: 1
+        selector:
+          matchLabels:
+            app: juice-shop
+        template:
+          metadata:
+            labels:
+              app: juice-shop
+          spec:
+            containers:
+              - name: juice-shop
+                image: ${DOCKER_IMAGE}
+                ports:
+                  - containerPort: 3000
+      ---
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: juice-shop
+        namespace: default
+      spec:
+        type: LoadBalancer
+        selector:
+          app: juice-shop
+        ports:
+        - port: 80
+          targetPort: 3000
+          nodePort: 30080
+      EOF
+    - kubectl rollout status deployment/juice-shop -n default --timeout=300s
+    # блок вывода URL для доступа к Juice Shop
+    - |
+      echo "=== Juice Shop доступен по адресу: ==="
+      # Получение IP через LoadBalancer
+      LB_IP=$(kubectl get svc juice-shop -n default -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+      echo "http://${LB_IP}"
+  only:
+    - main
+    - devsecops-lab
+  needs:
+    - build
+  
+# Stage 4: Upload to Defect Dojo
+upload-defectdojo:
+  stage: report
+  image: curlimages/curl:latest
+  script:
+    - |
+      import_scan() {
+        report_path="${REPORT_DIR}/$1"
+        if [ ! -s "$report_path" ]; then
+          printf 'Missing or empty report: %s\n' "$report_path" >&2
+          return 1
+        fi
+
+        printf 'Importing %s\n' "$3"
+        if ! curl --fail-with-body --silent --show-error -X POST "${DEFECT_DOJO_URL}/api/v2/import-scan/" \
+          -H "Authorization: Token ${DEFECT_DOJO_API_KEY}" \
+          -F "scan_type=$2" \
+          -F "test_title=$3" \
+          -F "file=@$report_path" \
+          -F "engagement=1"; then
+          printf '\nFailed to import %s\n' "$3" >&2
+          return 1
+        fi
+        printf '\n'
+      }
+
+      import_status=0
+      import_scan semgrep.json "Semgrep JSON Report" "Semgrep JSON Report" || import_status=1
+      import_scan trivy-sca.json "Trivy Scan" "Trivy Filesystem" || import_status=1
+      import_scan trivy-container.json "Trivy Scan" "Trivy Container" || import_status=1
+      import_scan gitleaks.json "Gitleaks Scan" "Gitleaks" || import_status=1
+      exit "$import_status"
+  only:
+    - main
+    - devsecops-lab
