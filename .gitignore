@@ -1,0 +1,10 @@
+.vscode
+*.code-workspace
+.env
+.DS_Store
+
+assignment/
+.secrets
+.terraform/
+*.lock.hcl
+*.tfvars
