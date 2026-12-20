@@ -1,0 +1,22 @@
+rbac:
+  create: true
+
+runners:
+  config: |
+    [[runners]]
+      environment = [
+        "DOCKER_HOST=tcp://docker:2376",
+        "DOCKER_TLS_CERTDIR=/certs",
+        "DOCKER_TLS_VERIFY=1",
+        "DOCKER_CERT_PATH=/certs/client"
+      ]
+      [runners.kubernetes]
+        namespace = "{{ .Release.Namespace }}"
+        image = "docker:24.0"
+        privileged = true
+        service_account_overwrite_allowed = "^gitlab-deployer$"
+
+        [[runners.kubernetes.volumes.empty_dir]]
+          name = "docker-certs"
+          mount_path = "/certs/client"
+          medium = "Memory"

@@ -3,9 +3,13 @@
 .venv
 .env
 .DS_Store
+ca.pem
+*.kubeconfig
 
 assignment/
 .secrets
 .terraform/
-*.lock.hcl
+*.tfstate
+*.tfstate.*
 *.tfvars
+*.tfplan
