@@ -1,5 +1,6 @@
 .vscode
 *.code-workspace
+.venv
 .env
 .DS_Store
 ca.pem
