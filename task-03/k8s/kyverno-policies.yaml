@@ -1,0 +1,150 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-privileged-containers
+  annotations:
+    policies.kyverno.io/title: Disallow Privileged Containers
+    policies.kyverno.io/severity: high
+spec:
+  background: true
+  rules:
+    - name: validate-privileged
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        failureAction: Audit
+        failureActionOverrides:
+          - action: Enforce
+            namespaces:
+              - juice-shop
+        message: Privileged containers are not allowed.
+        pattern:
+          spec:
+            containers:
+              - "=(securityContext)":
+                  "=(privileged)": false
+            "=(initContainers)":
+              - "=(securityContext)":
+                  "=(privileged)": false
+            "=(ephemeralContainers)":
+              - "=(securityContext)":
+                  "=(privileged)": false
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-run-as-nonroot
+  annotations:
+    policies.kyverno.io/title: Require Run As Non-Root
+    policies.kyverno.io/severity: high
+spec:
+  background: true
+  rules:
+    - name: validate-run-as-non-root
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        failureAction: Audit
+        message: Pods or all of their containers must require a non-root user.
+        anyPattern:
+          - spec:
+              securityContext:
+                runAsNonRoot: true
+              containers:
+                - "=(securityContext)":
+                    "=(runAsNonRoot)": true
+              "=(initContainers)":
+                - "=(securityContext)":
+                    "=(runAsNonRoot)": true
+              "=(ephemeralContainers)":
+                - "=(securityContext)":
+                    "=(runAsNonRoot)": true
+          - spec:
+              containers:
+                - securityContext:
+                    runAsNonRoot: true
+              "=(initContainers)":
+                - securityContext:
+                    runAsNonRoot: true
+              "=(ephemeralContainers)":
+                - securityContext:
+                    runAsNonRoot: true
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: auto-add-nonroot
+  annotations:
+    policies.kyverno.io/title: Auto-add Non-Root User
+    policies.kyverno.io/severity: medium
+spec:
+  background: true
+  rules:
+    - name: mutate-pod-security-con
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - juice-shop
+      mutate:
+        patchStrategicMerge:
+          spec:
+            securityContext:
+              "+(runAsNonRoot)": true
+              "+(runAsUser)": 1001
+              "+(fsGroup)": 2000
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-hostpath
+  annotations:
+    policies.kyverno.io/title: Disallow HostPath Volumes
+    policies.kyverno.io/severity: high
+spec:
+  background: true
+  rules:
+    - name: validate-hostpath
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        failureAction: Audit
+        message: hostPath volumes are not allowed.
+        pattern:
+          spec:
+            "=(volumes)":
+              - "X(hostPath)": "null"
+---
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-hostnetwork
+  annotations:
+    policies.kyverno.io/title: Disallow Host Network
+    policies.kyverno.io/severity: high
+spec:
+  background: true
+  rules:
+    - name: validate-host-network
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        failureAction: Audit
+        message: Using the host network is not allowed.
+        pattern:
+          spec:
+            "=(hostNetwork)": false

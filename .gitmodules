@@ -4,3 +4,6 @@
 [submodule "task-01/nettu-meet"]
 	path = task-01/nettu-meet
 	url = https://github.com/atheostheos/nettu-meet
+[submodule "task-03/juice-shop"]
+	path = task-03/juice-shop
+	url = https://github.com/juice-shop/juice-shop.git

@@ -1,0 +1,6 @@
+cloud_id           = "b1gxxxxxxxxxxxxxxxxxxxx"
+folder_id          = "b1gxxxxxxxxxxxxxxxxxxxx"
+zone               = "ru-central1-a"
+access_ip          = "203.0.113.10/32"
+gitlab_admin_login = "root"
+gitlab_admin_email = "admin@example.com"
