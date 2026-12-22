@@ -1,0 +1,166 @@
+stages:
+  - build
+  - scan
+  - deploy
+
+variables:
+  DOCKER_IMAGE: "${CI_REGISTRY}/juice-shop:${CI_COMMIT_SHORT_SHA}"
+  DOCKER_IMAGE_LATEST: "${CI_REGISTRY}/juice-shop:latest"
+  SCAN_SEVERITY_THRESHOLD: "HIGH"
+  SCAN_MAX_FINDINGS: "5"
+  TRIVY_IGNORE_UNFIXED: "true"
+  TRIVY_CACHE_DIR: ".trivycache/"
+  TRIVY_NO_PROGRESS: "true"
+
+build:
+  stage: build
+  image: docker:24.0
+  services:
+    - name: docker:24.0-dind
+      alias: docker
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - docker build -t "$DOCKER_IMAGE" -t "$DOCKER_IMAGE_LATEST" .
+    - docker push "$DOCKER_IMAGE"
+    - docker push "$DOCKER_IMAGE_LATEST"
+  after_script:
+    - docker logout "$CI_REGISTRY"
+
+container-scanning:
+  stage: scan
+  image:
+    name: ghcr.io/aquasecurity/trivy:0.76.2
+    entrypoint: [""]
+  variables:
+    GIT_STRATEGY: none
+  cache:
+    key: trivy-db
+    paths:
+      - .trivycache/
+  before_script:
+    - apk add --no-cache jq
+    - echo "$CI_REGISTRY_PASSWORD" | trivy registry login --username "$CI_REGISTRY_USER" --password-stdin "${CI_REGISTRY%%/*}"
+  script:
+    - echo "=== Сканирование образа ${DOCKER_IMAGE} ==="
+    - >-
+      trivy image --image-src remote --scanners vuln --severity HIGH,CRITICAL
+      --format json --output scan-results.json --exit-code 0 "$DOCKER_IMAGE"
+    - >-
+      trivy image --image-src remote --scanners vuln --format template
+      --template "@/contrib/gitlab.tpl" --output gl-container-scanning-report.json
+      --exit-code 0 "$DOCKER_IMAGE"
+    - >-
+      trivy image --image-src remote --scanners vuln --severity HIGH,CRITICAL
+      --format table --output scan-report.md --exit-code 0 "$DOCKER_IMAGE"
+    - cat scan-report.md
+    - |
+      echo "=== Проверка пороговых значений ==="
+      high_count=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity == "HIGH")] | length' scan-results.json)
+      critical_count=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity == "CRITICAL")] | length' scan-results.json)
+      echo "Найдено CRITICAL: $critical_count, HIGH: $high_count"
+
+      case "$SCAN_SEVERITY_THRESHOLD" in
+        HIGH) count=$high_count ;;
+        CRITICAL) count=$critical_count ;;
+        *) echo "SCAN_SEVERITY_THRESHOLD must be HIGH or CRITICAL"; exit 1 ;;
+      esac
+      case "$SCAN_MAX_FINDINGS" in
+        ''|*[!0-9]*) echo "SCAN_MAX_FINDINGS must be a non-negative integer"; exit 1 ;;
+      esac
+
+      if [ "$count" -gt "$SCAN_MAX_FINDINGS" ]; then
+        echo "$SCAN_SEVERITY_THRESHOLD findings ($count) exceed the limit ($SCAN_MAX_FINDINGS). Deployment blocked."
+        exit 1
+      fi
+    - echo "Scan passed quality gates"
+  artifacts:
+    when: always
+    paths:
+      - scan-results.json
+      - scan-report.md
+      - gl-container-scanning-report.json
+    reports:
+      container_scanning: gl-container-scanning-report.json
+  needs:
+    - build
+  allow_failure: false
+
+deploy:
+  stage: deploy
+  image: bitnami/kubectl:latest
+  variables:
+    KUBERNETES_SERVICE_ACCOUNT_OVERWRITE: gitlab-deployer
+  script:
+    - |
+      kubectl apply -f - <<EOF_MANIFEST
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: juice-shop
+        namespace: juice-shop
+        labels:
+          app: juice-shop
+          security-scan: passed
+      spec:
+        replicas: 1
+        selector:
+          matchLabels:
+            app: juice-shop
+        template:
+          metadata:
+            labels:
+              app: juice-shop
+          spec:
+            automountServiceAccountToken: false
+            securityContext:
+              seccompProfile:
+                type: RuntimeDefault
+            containers:
+              - name: juice-shop
+                image: "${DOCKER_IMAGE:?Missing image reference}"
+                ports:
+                  - containerPort: 3000
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 1001
+                  runAsGroup: 1001
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop: ["ALL"]
+                livenessProbe:
+                  httpGet:
+                    path: /
+                    port: 3000
+                  initialDelaySeconds: 30
+                  periodSeconds: 10
+                readinessProbe:
+                  httpGet:
+                    path: /
+                    port: 3000
+                  initialDelaySeconds: 10
+                  periodSeconds: 5
+      ---
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: juice-shop
+        namespace: juice-shop
+      spec:
+        type: LoadBalancer
+        selector:
+          app: juice-shop
+        ports:
+          - port: 80
+            targetPort: 3000
+            nodePort: 30080
+      EOF_MANIFEST
+    - kubectl rollout status deployment/juice-shop -n juice-shop --timeout=300s
+    - 'echo "=== Juice Shop доступен по адресу: ==="'
+    - kubectl get svc juice-shop -n juice-shop -o jsonpath='{.status.loadBalancer.ingress[0].ip}'
+  needs:
+    - build
+    - container-scanning
+  only:
+    - main
+    - devsecops-lab
