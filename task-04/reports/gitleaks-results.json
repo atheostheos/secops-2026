@@ -1,0 +1,22 @@
+[
+ {
+  "RuleID": "hashicorp-tf-password",
+  "Description": "Identified a HashiCorp Terraform password field, risking unauthorized infrastructure configuration and security breaches.",
+  "StartLine": 65,
+  "EndLine": 65,
+  "StartColumn": 6,
+  "EndColumn": 26,
+  "Match": "password = REDACTED",
+  "Secret": "REDACTED",
+  "File": "infra/main.tf",
+  "SymlinkFile": "",
+  "Commit": "...",
+  "Entropy": 3.121928,
+  "Author": "...",
+  "Email": "...",
+  "Date": "2026-12-23T14:51:52Z",
+  "Message": "added infra and ci",
+  "Tags": [],
+  "Fingerprint": "9f7bfdba3a82f9d5be3db0f20713efbd390eb79e:infra/main.tf:hashicorp-tf-password:65"
+ }
+]
