@@ -7,3 +7,6 @@
 [submodule "task-03/juice-shop"]
 	path = task-03/juice-shop
 	url = https://github.com/juice-shop/juice-shop.git
+[submodule "task-04/iac-security-lab"]
+	path = task-04/iac-security-lab
+	url = https://devsecops-gitlab-lain.gitlab.yandexcloud.net/devsecops/iac-security-lab.git

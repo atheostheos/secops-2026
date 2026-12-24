@@ -1,0 +1,710 @@
+{
+    "check_type": "terraform",
+    "results": {
+        "passed_checks": [
+            {
+                "check_id": "CKV_YC_4",
+                "bc_check_id": null,
+                "check_name": "Ensure compute instance does not have serial console enabled.",
+                "check_result": {
+                    "result": "PASSED",
+                    "evaluated_keys": [
+                        "metadata/[0]/serial-port-enable"
+                    ]
+                },
+                "code_block": [
+                    [
+                        32,
+                        "resource \"yandex_compute_instance\" \"public-vm\" {\n"
+                    ],
+                    [
+                        33,
+                        "  name        = \"public-vm\"\n"
+                    ],
+                    [
+                        34,
+                        "  platform_id = \"standard-v3\"\n"
+                    ],
+                    [
+                        35,
+                        "  zone        = var.zone\n"
+                    ],
+                    [
+                        36,
+                        "\n"
+                    ],
+                    [
+                        37,
+                        "  resources {\n"
+                    ],
+                    [
+                        38,
+                        "    cores  = 2\n"
+                    ],
+                    [
+                        39,
+                        "    memory = 4\n"
+                    ],
+                    [
+                        40,
+                        "  }\n"
+                    ],
+                    [
+                        41,
+                        "\n"
+                    ],
+                    [
+                        42,
+                        "\n"
+                    ],
+                    [
+                        43,
+                        "  boot_disk {\n"
+                    ],
+                    [
+                        44,
+                        "    initialize_params {\n"
+                    ],
+                    [
+                        45,
+                        "      image_id = data.yandex_compute_image.os.id\n"
+                    ],
+                    [
+                        46,
+                        "      size     = 20\n"
+                    ],
+                    [
+                        47,
+                        "      # \u041d\u0415\u0411\u0415\u0417\u041e\u041f\u0410\u0421\u041d\u041e: \u0434\u0438\u0441\u043a \u043d\u0435 \u0437\u0430\u0448\u0438\u0444\u0440\u043e\u0432\u0430\u043d\n"
+                    ],
+                    [
+                        48,
+                        "    }\n"
+                    ],
+                    [
+                        49,
+                        "  }\n"
+                    ],
+                    [
+                        50,
+                        "\n"
+                    ],
+                    [
+                        51,
+                        "\n"
+                    ],
+                    [
+                        52,
+                        "  network_interface {\n"
+                    ],
+                    [
+                        53,
+                        "    subnet_id = yandex_vpc_subnet.default.id\n"
+                    ],
+                    [
+                        54,
+                        "    nat       = true # \u041d\u0415\u0411\u0415\u0417\u041e\u041f\u0410\u0421\u041d\u041e: \u043f\u0443\u0431\u043b\u0438\u0447\u043d\u044b\u0439 IP\n"
+                    ],
+                    [
+                        55,
+                        "    # \u041d\u0415\u0411\u0415\u0417\u041e\u041f\u0410\u0421\u041d\u041e: \u043d\u0435\u0442 security_group_ids\n"
+                    ],
+                    [
+                        56,
+                        "  }\n"
+                    ],
+                    [
+                        57,
+                        "\n"
+                    ],
+                    [
+                        58,
+                        "  metadata = {\n"
+                    ],
+                    [
+                        59,
+                        "    user-data = <<-SCRIPT\n"
+                    ],
+                    [
+                        60,
+                        "      #!/bin/bash\n"
+                    ],
+                    [
+                        61,
+                        "      apt-get update\n"
+                    ],
+                    [
+                        62,
+                        "      apt-get install -y nginx\n"
+                    ],
+                    [
+                        63,
+                        "    SCRIPT\n"
+                    ],
+                    [
+                        64,
+                        "    # \u041d\u0415\u0411\u0415\u0417\u041e\u041f\u0410\u0421\u041d\u041e: \u043f\u0430\u0440\u043e\u043b\u044c \u0432 \u043e\u0442\u043a\u0440\u044b\u0442\u043e\u043c \u0432\u0438\u0434\u0435\n"
+                    ],
+                    [
+                        65,
+                        "    password = \"admin123\"\n"
+                    ],
+                    [
+                        66,
+                        "  }\n"
+                    ],
+                    [
+                        67,
+                        "}\n"
+                    ]
+                ],
+                "file_path": "/main.tf",
+                "file_abs_path": "/builds/devsecops/iac-security-lab/infra/main.tf",
+                "repo_file_path": "/infra/main.tf",
+                "file_line_range": [
+                    32,
+                    67
+                ],
+                "resource": "yandex_compute_instance.public-vm",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.yandexcloud.ComputeVMSerialConsole",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": {},
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": null,
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/builds/devsecops/iac-security-lab/infra/main.tf",
+                "breadcrumbs": {
+                    "zone": [
+                        {
+                            "type": "variable",
+                            "name": "zone",
+                            "path": "/builds/devsecops/iac-security-lab/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_YC_19",
+                "bc_check_id": null,
+                "check_name": "Ensure security group does not contain allow-all rules.",
+                "check_result": {
+                    "result": "PASSED",
+                    "evaluated_keys": [
+                        "ingress/[0]/v4_cidr_blocks"
+                    ]
+                },
+                "code_block": [
+                    [
+                        70,
+                        "resource \"yandex_vpc_security_group\" \"open-sg\" {\n"
+                    ],
+                    [
+                        71,
+                        "  name        = \"open-security-group\"\n"
+                    ],
+                    [
+                        72,
+                        "  description = \"Open security group\"\n"
+                    ],
+                    [
+                        73,
+                        "  network_id  = yandex_vpc_network.default.id\n"
+                    ],
+                    [
+                        74,
+                        "\n"
+                    ],
+                    [
+                        75,
+                        "  ingress {\n"
+                    ],
+                    [
+                        76,
+                        "    protocol       = \"TCP\"\n"
+                    ],
+                    [
+                        77,
+                        "    description    = \"SSH open\"\n"
+                    ],
+                    [
+                        78,
+                        "    port           = 22\n"
+                    ],
+                    [
+                        79,
+                        "    v4_cidr_blocks = [\"0.0.0.0/0\"] # \u041d\u0415\u0411\u0415\u0417\u041e\u041f\u0410\u0421\u041d\u041e\n"
+                    ],
+                    [
+                        80,
+                        "  }\n"
+                    ],
+                    [
+                        81,
+                        "\n"
+                    ],
+                    [
+                        82,
+                        "  egress {\n"
+                    ],
+                    [
+                        83,
+                        "    protocol       = \"ANY\"\n"
+                    ],
+                    [
+                        84,
+                        "    description    = \"Outbound unrestricted\"\n"
+                    ],
+                    [
+                        85,
+                        "    v4_cidr_blocks = [\"0.0.0.0/0\"]\n"
+                    ],
+                    [
+                        86,
+                        "  }\n"
+                    ],
+                    [
+                        87,
+                        "}\n"
+                    ]
+                ],
+                "file_path": "/main.tf",
+                "file_abs_path": "/builds/devsecops/iac-security-lab/infra/main.tf",
+                "repo_file_path": "/infra/main.tf",
+                "file_line_range": [
+                    70,
+                    87
+                ],
+                "resource": "yandex_vpc_security_group.open-sg",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.yandexcloud.VPCSecurityGroupAllowAll",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": {},
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": null,
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/builds/devsecops/iac-security-lab/infra/main.tf"
+            }
+        ],
+        "failed_checks": [
+            {
+                "check_id": "CKV_YC_2",
+                "bc_check_id": null,
+                "check_name": "Ensure compute instance does not have public IP.",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "network_interface/[0]/nat"
+                    ]
+                },
+                "code_block": [
+                    [
+                        32,
+                        "resource \"yandex_compute_instance\" \"public-vm\" {\n"
+                    ],
+                    [
+                        33,
+                        "  name        = \"public-vm\"\n"
+                    ],
+                    [
+                        34,
+                        "  platform_id = \"standard-v3\"\n"
+                    ],
+                    [
+                        35,
+                        "  zone        = var.zone\n"
+                    ],
+                    [
+                        36,
+                        "\n"
+                    ],
+                    [
+                        37,
+                        "  resources {\n"
+                    ],
+                    [
+                        38,
+                        "    cores  = 2\n"
+                    ],
+                    [
+                        39,
+                        "    memory = 4\n"
+                    ],
+                    [
+                        40,
+                        "  }\n"
+                    ],
+                    [
+                        41,
+                        "\n"
+                    ],
+                    [
+                        42,
+                        "\n"
+                    ],
+                    [
+                        43,
+                        "  boot_disk {\n"
+                    ],
+                    [
+                        44,
+                        "    initialize_params {\n"
+                    ],
+                    [
+                        45,
+                        "      image_id = data.yandex_compute_image.os.id\n"
+                    ],
+                    [
+                        46,
+                        "      size     = 20\n"
+                    ],
+                    [
+                        47,
+                        "      # \u041d\u0415\u0411\u0415\u0417\u041e\u041f\u0410\u0421\u041d\u041e: \u0434\u0438\u0441\u043a \u043d\u0435 \u0437\u0430\u0448\u0438\u0444\u0440\u043e\u0432\u0430\u043d\n"
+                    ],
+                    [
+                        48,
+                        "    }\n"
+                    ],
+                    [
+                        49,
+                        "  }\n"
+                    ],
+                    [
+                        50,
+                        "\n"
+                    ],
+                    [
+                        51,
+                        "\n"
+                    ],
+                    [
+                        52,
+                        "  network_interface {\n"
+                    ],
+                    [
+                        53,
+                        "    subnet_id = yandex_vpc_subnet.default.id\n"
+                    ],
+                    [
+                        54,
+                        "    nat       = true # \u041d\u0415\u0411\u0415\u0417\u041e\u041f\u0410\u0421\u041d\u041e: \u043f\u0443\u0431\u043b\u0438\u0447\u043d\u044b\u0439 IP\n"
+                    ],
+                    [
+                        55,
+                        "    # \u041d\u0415\u0411\u0415\u0417\u041e\u041f\u0410\u0421\u041d\u041e: \u043d\u0435\u0442 security_group_ids\n"
+                    ],
+                    [
+                        56,
+                        "  }\n"
+                    ],
+                    [
+                        57,
+                        "\n"
+                    ],
+                    [
+                        58,
+                        "  metadata = {\n"
+                    ],
+                    [
+                        59,
+                        "    user-data = <<-SCRIPT\n"
+                    ],
+                    [
+                        60,
+                        "      #!/bin/bash\n"
+                    ],
+                    [
+                        61,
+                        "      apt-get update\n"
+                    ],
+                    [
+                        62,
+                        "      apt-get install -y nginx\n"
+                    ],
+                    [
+                        63,
+                        "    SCRIPT\n"
+                    ],
+                    [
+                        64,
+                        "    # \u041d\u0415\u0411\u0415\u0417\u041e\u041f\u0410\u0421\u041d\u041e: \u043f\u0430\u0440\u043e\u043b\u044c \u0432 \u043e\u0442\u043a\u0440\u044b\u0442\u043e\u043c \u0432\u0438\u0434\u0435\n"
+                    ],
+                    [
+                        65,
+                        "    password = \"admin123\"\n"
+                    ],
+                    [
+                        66,
+                        "  }\n"
+                    ],
+                    [
+                        67,
+                        "}\n"
+                    ]
+                ],
+                "file_path": "/main.tf",
+                "file_abs_path": "/builds/devsecops/iac-security-lab/infra/main.tf",
+                "repo_file_path": "/infra/main.tf",
+                "file_line_range": [
+                    32,
+                    67
+                ],
+                "resource": "yandex_compute_instance.public-vm",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.yandexcloud.ComputeVMPublicIP",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": {},
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": null,
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/builds/devsecops/iac-security-lab/infra/main.tf",
+                "breadcrumbs": {
+                    "zone": [
+                        {
+                            "type": "variable",
+                            "name": "zone",
+                            "path": "/builds/devsecops/iac-security-lab/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_YC_11",
+                "bc_check_id": null,
+                "check_name": "Ensure security group is assigned to network interface.",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "network_interface/[0]/security_group_ids"
+                    ]
+                },
+                "code_block": [
+                    [
+                        32,
+                        "resource \"yandex_compute_instance\" \"public-vm\" {\n"
+                    ],
+                    [
+                        33,
+                        "  name        = \"public-vm\"\n"
+                    ],
+                    [
+                        34,
+                        "  platform_id = \"standard-v3\"\n"
+                    ],
+                    [
+                        35,
+                        "  zone        = var.zone\n"
+                    ],
+                    [
+                        36,
+                        "\n"
+                    ],
+                    [
+                        37,
+                        "  resources {\n"
+                    ],
+                    [
+                        38,
+                        "    cores  = 2\n"
+                    ],
+                    [
+                        39,
+                        "    memory = 4\n"
+                    ],
+                    [
+                        40,
+                        "  }\n"
+                    ],
+                    [
+                        41,
+                        "\n"
+                    ],
+                    [
+                        42,
+                        "\n"
+                    ],
+                    [
+                        43,
+                        "  boot_disk {\n"
+                    ],
+                    [
+                        44,
+                        "    initialize_params {\n"
+                    ],
+                    [
+                        45,
+                        "      image_id = data.yandex_compute_image.os.id\n"
+                    ],
+                    [
+                        46,
+                        "      size     = 20\n"
+                    ],
+                    [
+                        47,
+                        "      # \u041d\u0415\u0411\u0415\u0417\u041e\u041f\u0410\u0421\u041d\u041e: \u0434\u0438\u0441\u043a \u043d\u0435 \u0437\u0430\u0448\u0438\u0444\u0440\u043e\u0432\u0430\u043d\n"
+                    ],
+                    [
+                        48,
+                        "    }\n"
+                    ],
+                    [
+                        49,
+                        "  }\n"
+                    ],
+                    [
+                        50,
+                        "\n"
+                    ],
+                    [
+                        51,
+                        "\n"
+                    ],
+                    [
+                        52,
+                        "  network_interface {\n"
+                    ],
+                    [
+                        53,
+                        "    subnet_id = yandex_vpc_subnet.default.id\n"
+                    ],
+                    [
+                        54,
+                        "    nat       = true # \u041d\u0415\u0411\u0415\u0417\u041e\u041f\u0410\u0421\u041d\u041e: \u043f\u0443\u0431\u043b\u0438\u0447\u043d\u044b\u0439 IP\n"
+                    ],
+                    [
+                        55,
+                        "    # \u041d\u0415\u0411\u0415\u0417\u041e\u041f\u0410\u0421\u041d\u041e: \u043d\u0435\u0442 security_group_ids\n"
+                    ],
+                    [
+                        56,
+                        "  }\n"
+                    ],
+                    [
+                        57,
+                        "\n"
+                    ],
+                    [
+                        58,
+                        "  metadata = {\n"
+                    ],
+                    [
+                        59,
+                        "    user-data = <<-SCRIPT\n"
+                    ],
+                    [
+                        60,
+                        "      #!/bin/bash\n"
+                    ],
+                    [
+                        61,
+                        "      apt-get update\n"
+                    ],
+                    [
+                        62,
+                        "      apt-get install -y nginx\n"
+                    ],
+                    [
+                        63,
+                        "    SCRIPT\n"
+                    ],
+                    [
+                        64,
+                        "    # \u041d\u0415\u0411\u0415\u0417\u041e\u041f\u0410\u0421\u041d\u041e: \u043f\u0430\u0440\u043e\u043b\u044c \u0432 \u043e\u0442\u043a\u0440\u044b\u0442\u043e\u043c \u0432\u0438\u0434\u0435\n"
+                    ],
+                    [
+                        65,
+                        "    password = \"admin123\"\n"
+                    ],
+                    [
+                        66,
+                        "  }\n"
+                    ],
+                    [
+                        67,
+                        "}\n"
+                    ]
+                ],
+                "file_path": "/main.tf",
+                "file_abs_path": "/builds/devsecops/iac-security-lab/infra/main.tf",
+                "repo_file_path": "/infra/main.tf",
+                "file_line_range": [
+                    32,
+                    67
+                ],
+                "resource": "yandex_compute_instance.public-vm",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.yandexcloud.ComputeVMSecurityGroup",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": {},
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": null,
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/builds/devsecops/iac-security-lab/infra/main.tf",
+                "breadcrumbs": {
+                    "zone": [
+                        {
+                            "type": "variable",
+                            "name": "zone",
+                            "path": "/builds/devsecops/iac-security-lab/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            }
+        ],
+        "skipped_checks": [],
+        "parsing_errors": []
+    },
+    "summary": {
+        "passed": 2,
+        "failed": 2,
+        "skipped": 0,
+        "parsing_errors": 0,
+        "resource_count": 4,
+        "checkov_version": "3.4.15"
+    },
+    "url": "Add an api key '--bc-api-key <api-key>' to see more detailed insights via https://bridgecrew.cloud"
+}
