@@ -1,0 +1,75 @@
+# k8s/response-playbook.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: incident-responder
+  namespace: monitoring
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: incident-responder
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "namespaces"]
+    verbs: ["get", "list"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["networkpolicies"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: incident-responder
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: incident-responder
+subjects:
+  - kind: ServiceAccount
+    name: incident-responder
+    namespace: monitoring
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: incident-response
+  namespace: monitoring
+spec:
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      serviceAccountName: incident-responder
+      restartPolicy: OnFailure
+      containers:
+        - name: responder
+          image: alpine/k8s:1.34.1
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              echo "=== СБОР ИНФОРМАЦИИ О ПОДОЗРИТЕЛЬНЫХ КОНТЕЙНЕРАХ ==="
+              kubectl get pods --all-namespaces -o json > /tmp/pods.json
+              jq -c '
+                .items[] as $pod |
+                ($pod.spec.containers + ($pod.spec.initContainers // []) +
+                  ($pod.spec.ephemeralContainers // []))[] |
+                select(.securityContext.privileged == true) |
+                {namespace: $pod.metadata.namespace, pod: $pod.metadata.name, container: .name}
+              ' /tmp/pods.json
+
+              echo ""
+              echo "=== ПРОВЕРКА АЛЕРТОВ FALCO В LOKI ==="
+              curl --fail --silent --show-error --max-time 15 --get \
+                http://loki-gateway.monitoring.svc.cluster.local/loki/api/v1/query_range \
+                --data-urlencode 'query={source="syscall", rule=~".+"}' \
+                --data-urlencode 'limit=10'
+              echo ""
+              echo "=== СБОР ИНФОРМАЦИИ О СЕТИ ==="
+              kubectl get networkpolicies --all-namespaces
+
+              echo ""
+              echo "=== РЕКОМЕНДАЦИИ ПО РЕАГИРОВАНИЮ ==="
+              echo "1. Изолировать подозрительный Pod с помощью NetworkPolicy"
+              echo "2. Проверить логи Falco на наличие критических алертов"
+              echo "3. Задокументировать инцидент"

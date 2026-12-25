@@ -1,0 +1,34 @@
+customRules:
+  custom-rules.yaml: |
+    # Правило: Подозрительный процесс в контейнере
+    - rule: Launch Suspicious Process in Container
+      desc: Обнаружение запуска подозрительных процессов в контейнере
+      condition: >
+        spawned_process and container and
+        (proc.name in ("nc", "ncat", "netcat", "socat", "curl", "wget", "bash", "sh"))
+        and not container.image.repository contains "falco"
+      output: "Подозрительный процесс запущен в контейнере (user=%user.name command=%proc.cmdline container=%container.id image=%container.image.repository)"
+      priority: WARNING
+      tags: ["process", "container"]
+
+    # Правило: Доступ к чувствительным файлам
+    - rule: Access Sensitive Files
+      desc: Доступ к файлам /etc/passwd, /etc/shadow
+      condition: >
+        open_read and container and
+        (fd.name in ("/etc/passwd", "/etc/shadow", "/etc/sudoers"))
+        and not proc.name in ("falco", "promtail")
+      output: "Доступ к чувствительному файлу (user=%user.name file=%fd.name command=%proc.cmdline)"
+      priority: CRITICAL
+      tags: ["filesystem"]
+
+    # Правило: Pod с привилегированными правами
+    - rule: Privileged Container
+      desc: Обнаружение привилегированных контейнеров
+      condition: >
+        spawned_process and container and
+        container.privileged == true and
+        not container.image.repository contains "falco"
+      output: "Привилегированный контейнер запущен (user=%user.name container=%container.id image=%container.image.repository)"
+      priority: ERROR
+      tags: ["container", "security"]
