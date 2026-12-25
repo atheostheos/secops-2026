@@ -1,0 +1,4 @@
+cloud_id     = "b1gxxxxxxxxxxxxxxxxxxxx"
+folder_id    = "b1gxxxxxxxxxxxxxxxxxxxx"
+zone         = "ru-central1-a"
+cluster_name = "monitoring-cluster"
